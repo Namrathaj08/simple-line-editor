@@ -1,0 +1,168 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_LINES 100
+#define MAX_LENGTH 200
+
+char *lines[MAX_LINES];
+int count = 0;
+
+void insertLine() {
+    int pos;
+    char text[MAX_LENGTH];
+
+    printf("Enter line number: ");
+    scanf("%d", &pos);
+    getchar();
+
+    if (pos < 1 || pos > count + 1 || count == MAX_LINES) {
+        printf("Invalid position or document full!\n");
+        return;
+    }
+
+    printf("Enter text: ");
+    fgets(text, MAX_LENGTH, stdin);
+    text[strcspn(text, "\n")] = '\0';
+
+    for (int i = count; i >= pos; i--)
+        lines[i] = lines[i - 1];
+
+    lines[pos - 1] = malloc(strlen(text) + 1);
+    strcpy(lines[pos - 1], text);
+    count++;
+
+    printf("Line inserted successfully!\n");
+}
+
+void deleteLine() {
+    int pos;
+
+    printf("Enter line number to delete: ");
+    scanf("%d", &pos);
+
+    if (pos < 1 || pos > count) {
+        printf("Invalid line number!\n");
+        return;
+    }
+
+    free(lines[pos - 1]);
+
+    for (int i = pos - 1; i < count - 1; i++)
+        lines[i] = lines[i + 1];
+
+    count--;
+    printf("Line deleted successfully!\n");
+}
+
+void displayLines() {
+    if (count == 0) {
+        printf("Document is empty!\n");
+        return;
+    }
+
+    for (int i = 0; i < count; i++)
+        printf("%d: %s\n", i + 1, lines[i]);
+}
+
+void saveFile() {
+    char filename[100];
+    printf("Enter filename: ");
+    scanf("%99s", filename);
+
+    FILE *fp = fopen(filename, "w");
+
+    if (fp == NULL) {
+        printf("Unable to save file!\n");
+        return;
+    }
+
+    for (int i = 0; i < count; i++)
+        fprintf(fp, "%s\n", lines[i]);
+
+    fclose(fp);
+    printf("File saved successfully!\n");
+}
+
+void loadFile() {
+    char filename[100];
+    char text[MAX_LENGTH];
+
+    printf("Enter filename: ");
+    scanf("%99s", filename);
+
+    FILE *fp = fopen(filename, "r");
+
+    if (fp == NULL) {
+        printf("File not found!\n");
+        return;
+    }
+
+    for (int i = 0; i < count; i++)
+        free(lines[i]);
+
+    count = 0;
+
+    while (fgets(text, MAX_LENGTH, fp) != NULL && count < MAX_LINES) {
+        text[strcspn(text, "\n")] = '\0';
+        lines[count] = malloc(strlen(text) + 1);
+        strcpy(lines[count], text);
+        count++;
+    }
+
+    fclose(fp);
+    printf("File loaded successfully!\n");
+}
+
+void searchLine() {
+    char word[MAX_LENGTH];
+    int found = 0;
+
+    printf("Enter word to search: ");
+    scanf("%199s", word);
+
+    for (int i = 0; i < count; i++) {
+        if (strstr(lines[i], word) != NULL) {
+            printf("Found in line %d: %s\n", i + 1, lines[i]);
+            found = 1;
+        }
+    }
+
+    if (!found)
+        printf("Word not found!\n");
+}
+
+int main() {
+    char choice;
+
+    do {
+        printf("\n===== SIMPLE LINE EDITOR =====\n");
+        printf("i - Insert line\n");
+        printf("d - Delete line\n");
+        printf("p - Display lines\n");
+        printf("s - Save file\n");
+        printf("l - Load file\n");
+        printf("f - Search word\n");
+        printf("q - Quit\n");
+        printf("Enter choice: ");
+
+        scanf(" %c", &choice);
+
+        switch (choice) {
+            case 'i': insertLine(); break;
+            case 'd': deleteLine(); break;
+            case 'p': displayLines(); break;
+            case 's': saveFile(); break;
+            case 'l': loadFile(); break;
+            case 'f': searchLine(); break;
+            case 'q': printf("Exiting editor...\n"); break;
+            default: printf("Invalid choice!\n");
+        }
+    } while (choice != 'q');
+
+    for (int i = 0; i < count; i++)
+        free(lines[i]);
+
+    return 0;
+}
